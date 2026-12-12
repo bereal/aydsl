@@ -143,3 +143,7 @@ PT3PLAYER_LIBRARY=/tmp/libpt3.dylib python -m unittest discover -s tests -v
 
 The integration tests check the AY registers on each tick, including instrument
 changes, pattern boundaries, and the return to the loop point.
+
+## License
+
+Released under the [MIT License](LICENSE).

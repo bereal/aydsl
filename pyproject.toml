@@ -7,6 +7,8 @@ name = "aydsl"
 version = "0.1.0"
 description = "Compose ZX Spectrum AY music in Python and export PT3, WAV, or MP3"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.14"
 dependencies = []
 
