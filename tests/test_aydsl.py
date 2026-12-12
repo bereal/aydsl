@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 import wave
 
-from aydsl import compile_pt3, export_mp3, export_pt3, export_wav, note, play, sample, stack, step
+from aydsl import compile_pt3, export_mp3, export_pt3, export_wav, note, play, sample, samples, stack, step
 from aydsl.audio import _ay_frames
 
 
@@ -59,6 +59,24 @@ class CompilerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 export_pt3(note("c4 ~ ~ ~ ~"), path)
             self.assertEqual(path.read_bytes(), module)
+
+
+class SampleCatalogTests(unittest.TestCase):
+    def test_categories_cover_the_preset_catalog_once(self):
+        categorized = [preset for group in samples.CATEGORIES.values() for preset in group]
+        self.assertCountEqual([preset.name for preset in categorized], samples.PRESETS)
+        for preset in categorized:
+            self.assertIs(preset, samples.PRESETS[preset.name])
+            self.assertIs(preset, getattr(samples, preset.name))
+
+    def test_drums_include_the_original_kit_and_its_expansion(self):
+        drums = list(samples.CATEGORIES["drums"])
+        self.assertIn(samples.kick, drums)
+        self.assertIn(samples.ride, drums)
+        self.assertIn(samples.conga, drums)
+        self.assertNotIn(samples.marimba, drums)
+        song = stack(*(note("c3").sound(preset) for preset in drums[:3]))
+        self.assertTrue(compile_pt3(song).startswith(b"ProTracker 3.6"))
 
 
 class AudioTests(unittest.TestCase):

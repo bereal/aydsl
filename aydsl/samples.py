@@ -135,6 +135,46 @@ crash = _one_shot("crash", *map(_noise, (
     15, 15, 14, 14, 13, 13, 13, 12, 12, 12, 11, 11, 11, 10, 10, 10, 9, 9, 9, 8, 8,
     8, 7, 7, 7, 6, 6, 6, 5, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 1, 1,
 )))
+deep_kick = _envelope(
+    "deep_kick", (14, 15, 15, 14, 14, 13, 13, 12, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1),
+    offsets=(80, 350, 551, 630, 686, 713, 738) + (744,) * 13,
+)
+click_kick = _one_shot(
+    "click_kick", _noise(12), step(volume=15, period_offset=260), step(volume=13, period_offset=515),
+    step(volume=9, period_offset=630), step(volume=5, period_offset=660), step(volume=2, period_offset=660),
+)
+tight_snare = _one_shot(
+    "tight_snare", _noise(14, tone=True, period_offset=160), _noise(15),
+    _noise(10, tone=True, period_offset=250), _noise(6), _noise(3),
+)
+brush_snare = _one_shot("brush_snare", *map(_noise, (
+    7, 9, 10, 9, 11, 10, 9, 10, 8, 9, 7, 7, 6, 5, 4, 3, 2, 1,
+)))
+low_tom = _envelope(
+    "low_tom", (15, 14, 13, 12, 12, 11, 10, 9, 8, 7, 5, 4, 3, 2, 1),
+    offsets=(150, 265, 380, 425, 446) + (455,) * 10,
+)
+high_tom = _envelope(
+    "high_tom", (15, 13, 12, 10, 8, 6, 4, 2, 1), offsets=(-10, 6, 24, 43, 52, 52, 52, 52, 52),
+)
+pedal_hat = _one_shot("pedal_hat", *map(_noise, (10, 3)))
+ride = _one_shot(
+    "ride", step(volume=13, period_offset=-8), _noise(13, tone=True, period_offset=23),
+    _noise(12), _noise(11, tone=True, period_offset=23),
+    *map(_noise, (11, 10, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 4, 4, 3, 3, 2, 2, 1, 1)),
+)
+tambourine = _one_shot("tambourine", *map(_noise, (8, 14, 11, 9, 12, 8, 6, 8, 5, 4, 2, 1)))
+cowbell = _envelope(
+    "cowbell", (15, 13, 12, 11, 11, 10, 9, 8, 7, 5, 3, 1),
+    offsets=(0, 114, 0, 114, 0, 114, 0, 114, 60, 114, 114, 114),
+)
+conga = _one_shot(
+    "conga", _noise(13, tone=True, period_offset=-6), step(volume=15, period_offset=30),
+    step(volume=12, period_offset=50), step(volume=10, period_offset=61),
+    step(volume=7, period_offset=67), step(volume=5, period_offset=67),
+    step(volume=3, period_offset=67), step(volume=1, period_offset=67),
+)
+clave = _envelope("clave", (15, 6), offsets=(-8, 12))
 
 # Sound effects
 _SIREN_SWEEP = (160, 155, 141, 121, 95, 70, 45, 25, 10, 3, 0, 3, 10, 25, 45, 70, 95, 121, 141, 155)
@@ -152,14 +192,29 @@ laser_drop = _one_shot(
     step(volume=6, period_offset=324), _noise(5), _noise(2),
 )
 
-PRESETS = MappingProxyType({instrument.name: instrument for instrument in (
-    sub_bass, picked_bass, fretless_bass, acid_bass, pulse_bass, muted_bass,
-    piano, electric_piano, organ, reed_organ, harpsichord,
-    acoustic_guitar, electric_guitar, harp, pizzicato, strings,
-    flute, clarinet, trumpet, scoop_brass, synth_lead, synth_pad, gated_lead,
-    marimba, celesta, bell, woodblock,
-    kick, snare, closed_hat, open_hat, clap, tom, shaker, rimshot, crash,
-    dub_siren, arcade_jump, laser_drop,
-)})
+_CATALOG = (
+    ("bass", (sub_bass, picked_bass, fretless_bass, acid_bass, pulse_bass, muted_bass)),
+    ("keys", (piano, electric_piano, organ, reed_organ, harpsichord)),
+    ("strings", (acoustic_guitar, electric_guitar, harp, pizzicato, strings)),
+    ("winds", (flute, clarinet, trumpet, scoop_brass)),
+    ("synths", (synth_lead, synth_pad, gated_lead)),
+    ("tuned_percussion", (marimba, celesta, bell, woodblock)),
+    ("drums", (kick, snare, closed_hat, open_hat, clap, tom, shaker, rimshot, crash)),
+    ("effects", (dub_siren, arcade_jump, laser_drop)),
+    # Keep the newer drum presets at the end of PRESETS, in their original order.
+    ("drums", (
+        deep_kick, click_kick, tight_snare, brush_snare, low_tom, high_tom,
+        pedal_hat, ride, tambourine, cowbell, conga, clave,
+    )),
+)
 
-__all__ = ["PRESETS", *PRESETS]
+PRESETS = MappingProxyType({
+    instrument.name: instrument for _, instruments in _CATALOG for instrument in instruments
+})
+
+_categories = {}
+for _category, _instruments in _CATALOG:
+    _categories[_category] = _categories.get(_category, ()) + _instruments
+CATEGORIES = MappingProxyType(_categories)
+
+__all__ = ["CATEGORIES", "PRESETS", *PRESETS]

@@ -67,7 +67,7 @@ cycle.
 
 ## Instruments
 
-`aydsl.samples` provides 39 AY instrument and sound-effect presets for
+`aydsl.samples` provides 51 AY instrument and sound-effect presets for
 `.sound()`. Import them as attributes or use `samples.PRESETS[name]` for lookup
 by name. They work with PT3, WAV, MP3, and `play()`.
 
@@ -82,20 +82,35 @@ song = stack(
 export_pt3(song, "preset-demo.pt3")
 ```
 
-| Family | Presets |
-| --- | --- |
-| Bass | `sub_bass`, `picked_bass`, `fretless_bass`, `acid_bass`, `pulse_bass`, `muted_bass` |
-| Keys | `piano`, `electric_piano`, `organ`, `reed_organ`, `harpsichord` |
-| Strings and plucks | `acoustic_guitar`, `electric_guitar`, `harp`, `pizzicato`, `strings` |
-| Winds and synths | `flute`, `clarinet`, `trumpet`, `scoop_brass`, `synth_lead`, `synth_pad`, `gated_lead` |
-| Tuned percussion | `marimba`, `celesta`, `bell`, `woodblock` |
-| Drum kit | `kick`, `snare`, `closed_hat`, `open_hat`, `clap`, `tom`, `shaker`, `rimshot`, `crash` |
-| Sound effects | `dub_siren`, `arcade_jump`, `laser_drop` |
+`samples.CATEGORIES` maps each category name to a tuple of instruments that
+you can pass to `.sound()`. Use `list(samples.CATEGORIES)` to see the category
+names, or turn a category into a list of presets you can filter or reorder.
 
-Start with C3 for `kick`, `snare`, `tom`, and `rimshot`, then transpose to
-taste. The noise-only hits can use any note. The presets share a noise period
-so their noisy parts can layer within the three-channel limit. A single PT3
-module supports up to 31 instruments, counting presets and custom instruments.
+```python
+from aydsl import samples
+
+drums = list(samples.CATEGORIES["drums"])
+drum_names = [preset.name for preset in drums]
+```
+
+| Category | Presets |
+| --- | --- |
+| `bass` | `sub_bass`, `picked_bass`, `fretless_bass`, `acid_bass`, `pulse_bass`, `muted_bass` |
+| `keys` | `piano`, `electric_piano`, `organ`, `reed_organ`, `harpsichord` |
+| `strings` | `acoustic_guitar`, `electric_guitar`, `harp`, `pizzicato`, `strings` |
+| `winds` | `flute`, `clarinet`, `trumpet`, `scoop_brass` |
+| `synths` | `synth_lead`, `synth_pad`, `gated_lead` |
+| `tuned_percussion` | `marimba`, `celesta`, `bell`, `woodblock` |
+| `drums` | `kick`, `deep_kick`, `click_kick`, `snare`, `tight_snare`, `brush_snare`, `tom`, `low_tom`, `high_tom` |
+| `drums` | `closed_hat`, `open_hat`, `pedal_hat`, `crash`, `ride` |
+| `drums` | `clap`, `shaker`, `rimshot`, `tambourine`, `cowbell`, `conga`, `clave` |
+| `effects` | `dub_siren`, `arcade_jump`, `laser_drop` |
+
+Start with C3 for the kicks, snares, toms, and `rimshot`, C4 for `conga`,
+C5 for `cowbell`, and C6 for `ride` and `clave`, then transpose to taste.
+The noise-only hits can use any note. The presets share a noise period so
+their noisy parts can layer within the three-channel limit. A single PT3 module
+supports up to 31 instruments, counting presets and custom instruments.
 
 ### Custom instruments
 
