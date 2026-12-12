@@ -1,0 +1,165 @@
+"""Ready-to-play AY instruments for Pattern.sound()."""
+
+from itertools import chain, repeat
+from types import MappingProxyType
+
+from .model import sample, step
+
+
+def _one_shot(name, *frames):
+    return sample(name, steps=(*frames, step(volume=0)), loop=len(frames))
+
+
+def _envelope(name, volumes, *, offsets=(), sustain=0):
+    frames = tuple(
+        step(volume=volume, period_offset=offset)
+        for volume, offset in zip(volumes, chain(offsets, repeat(0)))
+    )
+    if sustain:
+        return sample(name, steps=frames, loop=len(frames) - sustain)
+    return _one_shot(name, *frames)
+
+
+def _noise(volume, *, tone=False, period_offset=0):
+    # Noisy presets use one period so they can share the AY's noise generator.
+    return step(volume=volume, tone=tone, noise=4, period_offset=period_offset)
+
+
+# Basses
+sub_bass = _envelope("sub_bass", (12, 14, 14, 13), sustain=1)
+picked_bass = _envelope(
+    "picked_bass", (15, 13, 11, 10, 9, 8, 8, 7), offsets=(-8, -3), sustain=1,
+)
+fretless_bass = _envelope(
+    "fretless_bass", (8, 11, 13, 13, 12, 11, 11, 10, 10, 10),
+    offsets=(45, 28, 12, 4, 0, -2, -3, -1, 1, 2), sustain=6,
+)
+acid_bass = _envelope(
+    "acid_bass", (15, 14, 12, 10, 13, 10, 8, 7, 7, 6),
+    offsets=(-10, 24, -6, 14, -3, 5), sustain=2,
+)
+pulse_bass = _envelope("pulse_bass", (15, 13, 12, 11, 10, 9, 8, 9, 10, 11), sustain=8)
+muted_bass = _envelope("muted_bass", (15, 12, 9, 6, 4, 2, 1), offsets=(-8, 6, 3))
+
+# Keys
+piano = _envelope(
+    "piano", (15, 14, 13, 12, 11, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 2, 1),
+    offsets=(-3, -1),
+)
+electric_piano = _envelope(
+    "electric_piano", (12, 14, 13, 12, 11, 10, 10, 9, 8, 9, 9, 8, 7, 8, 8, 7, 6, 5, 4, 3, 2, 1),
+    offsets=(0, 0, 1, 2, 1, 0, -1, -2, -1, 0, 1, 2, 1, 0, -1, -2),
+)
+organ = _envelope("organ", (7, 11, 13, 13, 12), sustain=1)
+reed_organ = _envelope(
+    "reed_organ", (5, 8, 10, 12, 13, 12, 12, 11, 12, 12),
+    offsets=(5, 3, 1, 0, 1, 2, 1, 0, -1, 0), sustain=6,
+)
+harpsichord = _envelope(
+    "harpsichord", (15, 11, 13, 10, 10, 9, 8, 8, 7, 6, 5, 4, 3, 2, 1), offsets=(-8, 4, -2),
+)
+
+# Strings and plucks
+acoustic_guitar = _envelope(
+    "acoustic_guitar", (15, 12, 13, 11, 10, 9, 9, 8, 8, 7, 6, 5, 4, 3, 2, 1),
+    offsets=(-6, 4, -2, 1),
+)
+electric_guitar = _envelope(
+    "electric_guitar", (15, 14, 13, 13, 12, 12, 11, 11, 10, 10, 11, 11),
+    offsets=(-7, -3, 0, 0, 1, 2, 1, 0, -1, -2, -1, 0), sustain=8,
+)
+harp = _envelope(
+    "harp", (13, 15, 12, 11, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 3, 2, 1),
+    offsets=(4, 0, -1),
+)
+pizzicato = _envelope("pizzicato", (14, 12, 10, 8, 7, 5, 3, 1), offsets=(10, 3))
+strings = _envelope(
+    "strings", (3, 6, 8, 9, 10, 11, 12, 12, 11, 11, 11, 12),
+    offsets=(3, 2, 1, 0, 0, 1, 2, 2, 1, 0, -1, -1), sustain=8,
+)
+
+# Winds and synths
+flute = _envelope(
+    "flute", (5, 8, 11, 12, 11, 11, 11, 10, 10, 11, 11),
+    offsets=(9, 5, 2, 0, -1, -2, -1, 0, 1, 2, 1), sustain=8,
+)
+clarinet = _envelope(
+    "clarinet", (7, 10, 12, 12, 11, 11, 12), offsets=(3, 1, 0, 1, 0, -1, 0), sustain=4,
+)
+trumpet = _envelope(
+    "trumpet", (9, 14, 15, 14, 13, 13, 12, 13, 14, 13),
+    offsets=(26, 10, 1, 0, -2, -3, -1, 1, 2, 1), sustain=7,
+)
+scoop_brass = _envelope(
+    "scoop_brass", (8, 11, 13, 15, 14, 14, 13, 13, 12, 13, 13),
+    offsets=(105, 61, 29, 9, 0, -1, -2, -1, 0, 1, 0), sustain=7,
+)
+synth_lead = _envelope(
+    "synth_lead", (15, 14, 14, 13, 13, 12, 12, 13, 13),
+    offsets=(-10, -5, 0, 2, 4, 2, 0, -3, -2), sustain=7,
+)
+synth_pad = _envelope(
+    "synth_pad", (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 10, 10, 9, 9, 10),
+    offsets=(0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 2, 1, 0, -1, -2, -1), sustain=8,
+)
+gated_lead = _envelope(
+    "gated_lead", (15, 14, 13, 12, 10, 7, 3, 0, 0, 0, 6, 11), offsets=(-4, -2), sustain=12,
+)
+
+# Tuned percussion
+marimba = _envelope("marimba", (15, 13, 10, 8, 7, 6, 4, 3, 2, 1), offsets=(8, 2))
+celesta = _envelope(
+    "celesta", (14, 12, 12, 10, 9, 8, 8, 7, 7, 6, 6, 5, 4, 3, 2, 1), offsets=(-4, 0, 1),
+)
+bell = _envelope(
+    "bell", (15, 13, 11, 12, 11, 10, 9, 9, 8, 8, 7, 7, 6, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1),
+    offsets=(-9, 8, -4, 2, 0, -1),
+)
+woodblock = _envelope("woodblock", (15, 9, 5, 2), offsets=(0, 18, 24, 24))
+
+# Drum kit. C3 is a starting point for the pitched hits.
+kick = _envelope("kick", (15, 14, 12, 10, 8, 5, 3, 1), offsets=(0, 380, 520, 600, 640, 680, 700, 720))
+snare = _one_shot(
+    "snare", _noise(15), _noise(14, tone=True, period_offset=250),
+    step(volume=10, period_offset=380), *map(_noise, (11, 8, 6, 4, 2)),
+)
+closed_hat = _one_shot("closed_hat", *map(_noise, (13, 8, 3)))
+open_hat = _one_shot("open_hat", *map(_noise, (14, 13, 12, 11, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1)))
+clap = _one_shot("clap", *map(_noise, (14, 5, 15, 7, 13, 11, 8, 6, 4, 2, 1)))
+tom = _envelope("tom", (15, 13, 12, 11, 10, 9, 8, 6, 4, 3, 2, 1), offsets=(0, 85, 140, 180, 200))
+shaker = _one_shot("shaker", *map(_noise, (6, 10, 13, 11, 9, 7, 5, 3, 2, 1)))
+rimshot = _one_shot(
+    "rimshot", _noise(15), step(volume=12, period_offset=22), step(volume=5, period_offset=38),
+)
+crash = _one_shot("crash", *map(_noise, (
+    15, 15, 14, 14, 13, 13, 13, 12, 12, 12, 11, 11, 11, 10, 10, 10, 9, 9, 9, 8, 8,
+    8, 7, 7, 7, 6, 6, 6, 5, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 1, 1,
+)))
+
+# Sound effects
+_SIREN_SWEEP = (160, 155, 141, 121, 95, 70, 45, 25, 10, 3, 0, 3, 10, 25, 45, 70, 95, 121, 141, 155)
+dub_siren = _envelope(
+    "dub_siren", (13,) * len(_SIREN_SWEEP), offsets=_SIREN_SWEEP, sustain=len(_SIREN_SWEEP),
+)
+arcade_jump = _envelope(
+    "arcade_jump", (10, 12, 13, 14, 14, 14, 13, 13, 12, 11),
+    offsets=(310, 260, 215, 173, 136, 104, 75, 49, 25, 0),
+)
+laser_drop = _one_shot(
+    "laser_drop", step(volume=15, period_offset=-9), step(volume=14, period_offset=14),
+    step(volume=13, period_offset=38), step(volume=12, period_offset=78),
+    step(volume=10, period_offset=139), step(volume=8, period_offset=220),
+    step(volume=6, period_offset=324), _noise(5), _noise(2),
+)
+
+PRESETS = MappingProxyType({instrument.name: instrument for instrument in (
+    sub_bass, picked_bass, fretless_bass, acid_bass, pulse_bass, muted_bass,
+    piano, electric_piano, organ, reed_organ, harpsichord,
+    acoustic_guitar, electric_guitar, harp, pizzicato, strings,
+    flute, clarinet, trumpet, scoop_brass, synth_lead, synth_pad, gated_lead,
+    marimba, celesta, bell, woodblock,
+    kick, snare, closed_hat, open_hat, clap, tom, shaker, rimshot, crash,
+    dub_siren, arcade_jump, laser_drop,
+)})
+
+__all__ = ["PRESETS", *PRESETS]

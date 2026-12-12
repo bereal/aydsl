@@ -67,6 +67,38 @@ cycle.
 
 ## Instruments
 
+`aydsl.samples` provides 39 AY instrument and sound-effect presets for
+`.sound()`. Import them as attributes or use `samples.PRESETS[name]` for lookup
+by name. They work with PT3, WAV, MP3, and `play()`.
+
+```python
+from aydsl import export_pt3, note, samples, stack
+
+song = stack(
+    note("c2 ~ g2 c2").sound(samples.picked_bass),
+    note("[e4 g4] ~ [d4 c4] ~").sound(samples.marimba),
+    note("c3 ~ c3 ~").sound(samples.kick),
+)
+export_pt3(song, "preset-demo.pt3")
+```
+
+| Family | Presets |
+| --- | --- |
+| Bass | `sub_bass`, `picked_bass`, `fretless_bass`, `acid_bass`, `pulse_bass`, `muted_bass` |
+| Keys | `piano`, `electric_piano`, `organ`, `reed_organ`, `harpsichord` |
+| Strings and plucks | `acoustic_guitar`, `electric_guitar`, `harp`, `pizzicato`, `strings` |
+| Winds and synths | `flute`, `clarinet`, `trumpet`, `scoop_brass`, `synth_lead`, `synth_pad`, `gated_lead` |
+| Tuned percussion | `marimba`, `celesta`, `bell`, `woodblock` |
+| Drum kit | `kick`, `snare`, `closed_hat`, `open_hat`, `clap`, `tom`, `shaker`, `rimshot`, `crash` |
+| Sound effects | `dub_siren`, `arcade_jump`, `laser_drop` |
+
+Start with C3 for `kick`, `snare`, `tom`, and `rimshot`, then transpose to
+taste. The noise-only hits can use any note. The presets share a noise period
+so their noisy parts can layer within the three-channel limit. A single PT3
+module supports up to 31 instruments, counting presets and custom instruments.
+
+### Custom instruments
+
 `sample(name, steps=[...], loop=0)` accepts 1 to 64 steps. Each step lasts
 one player tick. Each note starts at the first step. After the last step, the
 player goes back to the zero-based `loop` index. For a short drum hit, loop the
