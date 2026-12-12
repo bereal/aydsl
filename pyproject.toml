@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aydsl"
+version = "0.1.0"
+description = "Compose ZX Spectrum AY music in Python and export PT3, WAV, or MP3"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = []
+
+[tool.setuptools]
+packages = ["aydsl"]
