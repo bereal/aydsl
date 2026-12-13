@@ -31,7 +31,11 @@ def _positive_fraction(name, value):
 def cycle_events(song, cycle, cycle_ticks):
     events = []
     for part in song._patterns:
+        sounds = dict(part._sounds)
+        sounds[None] = part._sample
         for span in spans(part._sequence, cycle):
+            if span.atom.sound not in sounds:
+                raise ValueError(f"bind !{span.atom.sound} with .sound(mapping)")
             for position in (span.start, span.end):
                 tick = position * cycle_ticks
                 if tick.denominator != 1:
@@ -42,7 +46,7 @@ def cycle_events(song, cycle, cycle_ticks):
             volume = part._volume if span.atom.volume is None else span.atom.volume
             if span.atom.pitch is not None and volume:
                 events.append(Event(int(span.start * cycle_ticks), int(span.end * cycle_ticks),
-                                    span.atom.pitch, volume, part._sample, part._channel))
+                                    span.atom.pitch, volume, sounds[span.atom.sound], part._channel))
     return sorted(events, key=lambda event: event.start)
 
 

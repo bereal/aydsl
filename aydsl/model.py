@@ -1,9 +1,9 @@
 """Immutable instruments and patterns for the Python DSL."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 
-from .notation import Sequence, parse
+from .notation import Sequence, parse, sound_names
 
 
 def integer(name, value, minimum, maximum):
@@ -62,11 +62,23 @@ class Pattern:
     _sample: Sample = _SQUARE
     _volume: int = 15
     _channel: int | None = None
+    _sounds: tuple[tuple[str, Sample], ...] = ()
 
-    def sound(self, instrument: Sample) -> "Pattern":
-        if not isinstance(instrument, Sample):
-            raise TypeError("sound() expects a sample()")
-        return replace(self, _sample=instrument)
+    def sound(self, instrument: Sample | Mapping[str, Sample]) -> "Pattern":
+        """Set the default sample or bind the !names in this pattern."""
+        if isinstance(instrument, Sample):
+            return replace(self, _sample=instrument)
+        if not isinstance(instrument, Mapping):
+            raise TypeError("sound() expects a sample() or a mapping of names to samples")
+        sounds = []
+        for name in dict.fromkeys(sound_names(self._sequence)):
+            if name not in instrument:
+                raise ValueError(f"unknown sound !{name}")
+            value = instrument[name]
+            if not isinstance(value, Sample):
+                raise TypeError(f"sound !{name} must be a sample()")
+            sounds.append((name, value))
+        return replace(self, _sounds=tuple(sounds))
 
     def volume(self, value: int) -> "Pattern":
         return replace(self, _volume=integer("note volume", value, 0, 15))

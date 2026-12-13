@@ -55,6 +55,7 @@ export_mp3(song, "track.mp3", bpm=125, cycles=4)
 | `d2`, `f#4`, `bb3` | Notes from C1 through B8. Unicode ♯ and ♭ also work. |
 | `~` | A rest. |
 | `c4 [d4 e4]` | C4 takes half a cycle. D4 and E4 take a quarter each. Groups can nest. |
+| `c4 (!organ d4 e4) f4` | Parentheses keep sound changes local and preserve the rhythm. Each note takes a quarter cycle. |
 | `<c4 [d4 e4]>` | Alternate across cycles. C4 fills the first cycle, then D4 and E4 split the next. A nested alternation advances each time its outer branch is selected. |
 | `[c4,e4,g4]` | Three notes at once. Each comma-separated branch fills the group and can contain its own sequence, as in `[c4 d4,e4]`. |
 | `c4:10` | The volume of this note. `.volume(10)` sets the default for a part. Values range from 0 to 15, with 0 treated as a rest. |
@@ -80,6 +81,32 @@ song = stack(
     note("c3 ~ c3 ~").sound(samples.kick),
 )
 export_pt3(song, "preset-demo.pt3")
+```
+
+Use `!name` to switch instruments without taking up a beat. Pass a mapping to
+`.sound()` to resolve the names. Only instruments that play count toward the
+PT3 limit of 31.
+
+```python
+phrase = note("!piano c3 d3 !organ c4 e4").sound(samples.PRESETS)
+kit = {"k": samples.kick, "s": samples.snare}
+beat = note("!k c3 c3 !s c3 ~").sound(kit)
+```
+
+The sound stays active until the next switch in the same sequence. Groups
+inherit it, and each comma-separated branch starts with the inherited sound.
+In `!piano c3 [!organ d3,e3] f3`, only D3 uses the organ. Notes before the
+first switch use the default square wave. Chain `.sound(samples.harp)` to
+change that default while keeping the named sounds.
+
+Parentheses can nest. Each closing `)` restores the sound active at the
+matching `(`. Both phrases below play piano, organ, organ, piano.
+
+```python
+# Four equal notes
+note("(!piano c3 (!organ c4 d4) d3)").sound(samples.PRESETS)
+# The two organ notes share the middle third of the cycle
+note("!piano c3 [!organ c4 d4] d3").sound(samples.PRESETS)
 ```
 
 `samples.CATEGORIES` maps each category name to a tuple of instruments that

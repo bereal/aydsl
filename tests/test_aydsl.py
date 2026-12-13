@@ -10,11 +10,52 @@ import wave
 
 from aydsl import compile_pt3, export_mp3, export_pt3, export_wav, note, play, sample, samples, stack, step
 from aydsl.audio import _ay_frames
+from aydsl._score import cycle_events
 
 
 class CompilerTests(unittest.TestCase):
+    def test_inline_sounds_match_separate_parts(self):
+        phrase = note("!piano c3 !organ c4").sound(samples.PRESETS)
+        parts = stack(note("c3 ~").sound(samples.piano), note("~ c4").sound(samples.organ))
+        self.assertEqual(compile_pt3(phrase), compile_pt3(parts))
+        self.assertEqual(list(_ay_frames(stack(phrase), 1, 96)), list(_ay_frames(parts, 1, 96)))
+
+    def test_inline_sound_scope_and_aliases(self):
+        bank = {"p": samples.piano, "o": samples.organ}
+        phrase = note("c3 !p [!o d3,e3] <f3 !o g3> a3:9").sound(bank).sound(samples.harp)
+        bank.clear()
+        for cycle, alternate in enumerate((samples.piano, samples.organ)):
+            events = cycle_events(stack(phrase), cycle, 96)
+            self.assertEqual([event.sample for event in events],
+                             [samples.harp, samples.organ, samples.piano, alternate, samples.piano])
+            self.assertEqual(events[-1].volume, 9)
+
+    def test_parentheses_restore_sound_without_subdividing(self):
+        phrase = note("(!piano c3 (!organ c4 d4) d3)").sound(samples.PRESETS)
+        flat = note("!piano c3 !organ c4 d4 !piano d3").sound(samples.PRESETS)
+        self.assertEqual(compile_pt3(phrase), compile_pt3(flat))
+        events = cycle_events(stack(phrase), 0, 96)
+        self.assertEqual([event.end - event.start for event in events], [24] * 4)
+
+    def test_parentheses_preserve_surrounding_rhythm(self):
+        grouped = note("!piano [c3 (!organ d3 e3)] <(f3 !organ g3) a3>")
+        flat = note("!piano [c3 !organ d3 e3] <f3 !organ g3 !piano a3>")
+        self.assertEqual(grouped, flat)
+
+    def test_inline_sound_errors(self):
+        for source in ("! c4", "c4 !p", "[!p,c4]", "!p !o c4"):
+            with self.subTest(source=source), self.assertRaisesRegex(ValueError, "character"):
+                note(source)
+        with self.assertRaisesRegex(ValueError, "!typo"):
+            note("<c3 !typo c4>").sound(samples.PRESETS)
+        with self.assertRaisesRegex(TypeError, "!p"):
+            note("!p c4").sound({"p": "piano"})
+        with self.assertRaisesRegex(ValueError, "!p"):
+            compile_pt3(note("!p c4"))
+
     def test_bad_notation(self):
-        for source in ("", "[]", "[c4,]", "<c4", "c4,e4", "cb1", "c4:16"):
+        for source in ("", "[]", "[c4,]", "<c4", "c4,e4", "cb1", "c4:16",
+                       "()", "(c4", "c4)", "(c4]", "(!piano)"):
             with self.subTest(source=source), self.assertRaisesRegex(ValueError, "character"):
                 note(source)
 

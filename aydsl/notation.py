@@ -5,7 +5,7 @@ from fractions import Fraction
 import re
 
 
-_TOKEN = re.compile(r"[\[\]<>,]|[^\s\[\]<>,]+")
+_TOKEN = re.compile(r"[\[\]<>(),]|[^\s\[\]<>(),]+")
 _NOTE = re.compile(r"([a-g])([#b♯♭]?)([1-8])(?::([0-9]{1,2}))?", re.IGNORECASE)
 _PITCH = dict(c=0, d=2, e=4, f=5, g=7, a=9, b=11)
 _ACCIDENTAL = {"": 0, "#": 1, "b": -1, "♯": 1, "♭": -1}
@@ -15,6 +15,7 @@ _ACCIDENTAL = {"": 0, "#": 1, "b": -1, "♯": 1, "♭": -1}
 class Atom:
     pitch: int | None
     volume: int | None = None
+    sound: str | None = None
 
 
 @dataclass(frozen=True)
@@ -56,36 +57,51 @@ def parse(source: str) -> Sequence:
         column = current.start() + 1 if current else len(source) + 1
         raise ValueError(f"{message} at character {column}")
 
-    def sequence(stops):
+    def sequence(stops, sound=None):
         children = []
         while current and current[0] not in stops:
-            children.append(atom())
+            if current[0].startswith("!"):
+                sound = current[0][1:]
+                if not sound.isidentifier():
+                    fail("expected a sound name after '!'")
+                advance()
+                if not current or current[0] in stops or current[0].startswith("!"):
+                    fail("expected a note, rest or group after sound change")
+            if current[0] == "(":
+                advance()
+                # Keep the local sound scope but share the parent's rhythm.
+                children.extend(sequence({")"}, sound).children)
+                if not current:
+                    fail("expected ')'")
+                advance()
+            else:
+                children.append(atom(sound))
         if not children:
             fail("expected a note, rest or group")
         return Sequence(tuple(children))
 
-    def atom():
+    def atom(sound):
         token = current[0]
         if token == "[":
             advance()
-            branches = [sequence({",", "]"})]
+            branches = [sequence({",", "]"}, sound)]
             while current and current[0] == ",":
                 advance()
-                branches.append(sequence({",", "]"}))
+                branches.append(sequence({",", "]"}, sound))
             if not current:
                 fail("expected ']'")
             advance()
             return branches[0] if len(branches) == 1 else Parallel(tuple(branches))
         if token == "<":
             advance()
-            alternatives = sequence({">"})
+            alternatives = sequence({">"}, sound)
             if not current:
                 fail("expected '>'")
             advance()
             return Alternate(alternatives.children)
         if token in {"~", "-"}:
             advance()
-            return Atom(None)
+            return Atom(None, sound=sound)
         match = _NOTE.fullmatch(token)
         if not match:
             fail(f"unexpected token {token!r}")
@@ -97,9 +113,18 @@ def parse(source: str) -> Sequence:
         if volume is not None and volume > 15:
             fail("note volume must be 0–15")
         advance()
-        return Atom(pitch, volume)
+        return Atom(pitch, volume, sound)
 
     return sequence(set())
+
+
+def sound_names(node: Node):
+    if isinstance(node, Atom):
+        if node.sound is not None:
+            yield node.sound
+    else:
+        for child in node.children:
+            yield from sound_names(child)
 
 
 def spans(node: Node, cycle: int, start=Fraction(0), end=Fraction(1)):
