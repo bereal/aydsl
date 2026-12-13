@@ -21,7 +21,7 @@ def _envelope(name, volumes, *, offsets=(), sustain=0):
 
 
 def _noise(volume, *, tone=False, period_offset=0):
-    # Noisy presets use one period so they can share the AY's noise generator.
+    # Most kit presets use this period so they can share the AY's noise generator.
     return step(volume=volume, tone=tone, noise=4, period_offset=period_offset)
 
 
@@ -105,6 +105,13 @@ synth_pad = _envelope(
 gated_lead = _envelope(
     "gated_lead", (15, 14, 13, 12, 10, 7, 3, 0, 0, 0, 6, 11), offsets=(-4, -2), sustain=12,
 )
+glass_pad = _envelope(
+    "glass_pad",
+    (2, 4, 6, 8, 10, 12, 13, 14, 15, 15, 15, 14, 14, 13, 13, 12)
+    + (12,) * 8 + (11,) * 8 + (9,) * 8 + (8,) * 8 + (9,) * 8 + (10,) * 8,
+    offsets=(3, 3, 2, 2, 1, 1, 0, 0, -1, -1, -2, -2, -1, -1, 0, 0) * 4,
+    sustain=32,
+)
 
 # Tuned percussion
 marimba = _envelope("marimba", (15, 13, 10, 8, 7, 6, 4, 3, 2, 1), offsets=(8, 2))
@@ -150,6 +157,11 @@ tight_snare = _one_shot(
 brush_snare = _one_shot("brush_snare", *map(_noise, (
     7, 9, 10, 9, 11, 10, 9, 10, 8, 9, 7, 7, 6, 5, 4, 3, 2, 1,
 )))
+dark_snare = _one_shot(
+    "dark_snare", step(volume=15, noise=9), step(volume=14, tone=False, noise=11),
+    step(volume=10, tone=False, noise=14), step(volume=7, tone=False, noise=14),
+    step(volume=4, tone=False, noise=12), step(volume=2, tone=False, noise=10),
+)
 low_tom = _envelope(
     "low_tom", (15, 14, 13, 12, 12, 11, 10, 9, 8, 7, 5, 4, 3, 2, 1),
     offsets=(150, 265, 380, 425, 446) + (455,) * 10,
@@ -191,6 +203,21 @@ laser_drop = _one_shot(
     step(volume=10, period_offset=139), step(volume=8, period_offset=220),
     step(volume=6, period_offset=324), _noise(5), _noise(2),
 )
+echo_ping = _envelope(
+    "echo_ping",
+    (9, 15, 14, 13, 12, 11, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0, 0)
+    + (5, 11, 10, 9, 8, 7, 6, 6, 5, 4, 4, 3, 2, 2, 1, 0),
+    offsets=(0,) * 20 + (1,) * 16, sustain=1,
+)
+air_vent = sample("air_vent", loop=39, steps=[
+    step(volume=15, tone=False, noise=8),
+    step(volume=9, tone=False, noise=12),
+    *(
+        step(volume=volume, tone=False, noise=31 - abs(9 - index) if volume else None)
+        for index, volume in enumerate((0, 0, 2, 4, 6, 8, 11, 13, 14, 13, 12, 11, 10, 9, 8, 6, 4, 2, 0))
+        for _ in range(2)
+    ),
+])
 
 _CATALOG = (
     ("bass", (sub_bass, picked_bass, fretless_bass, acid_bass, pulse_bass, muted_bass)),
@@ -201,11 +228,14 @@ _CATALOG = (
     ("tuned_percussion", (marimba, celesta, bell, woodblock)),
     ("drums", (kick, snare, closed_hat, open_hat, clap, tom, shaker, rimshot, crash)),
     ("effects", (dub_siren, arcade_jump, laser_drop)),
-    # Keep the newer drum presets at the end of PRESETS, in their original order.
+    # Append later releases here to keep the original PRESETS order.
     ("drums", (
         deep_kick, click_kick, tight_snare, brush_snare, low_tom, high_tom,
         pedal_hat, ride, tambourine, cowbell, conga, clave,
     )),
+    ("synths", (glass_pad,)),
+    ("drums", (dark_snare,)),
+    ("effects", (echo_ping, air_vent)),
 )
 
 PRESETS = MappingProxyType({

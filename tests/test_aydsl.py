@@ -119,6 +119,14 @@ class SampleCatalogTests(unittest.TestCase):
         song = stack(*(note("c3").sound(preset) for preset in drums[:3]))
         self.assertTrue(compile_pt3(song).startswith(b"ProTracker 3.6"))
 
+    def test_noise_sweeps_release_the_generator_on_silent_steps(self):
+        hat = note("~ c4").sound(samples.closed_hat)
+        for preset in (samples.dark_snare, samples.air_vent):
+            with self.subTest(preset=preset.name):
+                self.assertTrue(all(frame.noise is None for frame in preset.steps if not frame.volume))
+                # The hat starts after the hit while its note is still held.
+                compile_pt3(stack(note("c3").sound(preset), hat))
+
 
 class AudioTests(unittest.TestCase):
     def test_wav_duration_pitch_and_rest(self):

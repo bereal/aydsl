@@ -68,7 +68,7 @@ cycle.
 
 ## Instruments
 
-`aydsl.samples` provides 51 AY instrument and sound-effect presets for
+`aydsl.samples` provides 55 AY instrument and sound-effect presets for
 `.sound()`. Import them as attributes or use `samples.PRESETS[name]` for lookup
 by name. They work with PT3, WAV, MP3, and `play()`.
 
@@ -126,18 +126,22 @@ drum_names = [preset.name for preset in drums]
 | `keys` | `piano`, `electric_piano`, `organ`, `reed_organ`, `harpsichord` |
 | `strings` | `acoustic_guitar`, `electric_guitar`, `harp`, `pizzicato`, `strings` |
 | `winds` | `flute`, `clarinet`, `trumpet`, `scoop_brass` |
-| `synths` | `synth_lead`, `synth_pad`, `gated_lead` |
+| `synths` | `synth_lead`, `synth_pad`, `gated_lead`, `glass_pad` |
 | `tuned_percussion` | `marimba`, `celesta`, `bell`, `woodblock` |
-| `drums` | `kick`, `deep_kick`, `click_kick`, `snare`, `tight_snare`, `brush_snare`, `tom`, `low_tom`, `high_tom` |
+| `drums` | `kick`, `deep_kick`, `click_kick`, `snare`, `tight_snare`, `brush_snare`, `dark_snare`, `tom`, `low_tom`, `high_tom` |
 | `drums` | `closed_hat`, `open_hat`, `pedal_hat`, `crash`, `ride` |
 | `drums` | `clap`, `shaker`, `rimshot`, `tambourine`, `cowbell`, `conga`, `clave` |
-| `effects` | `dub_siren`, `arcade_jump`, `laser_drop` |
+| `effects` | `dub_siren`, `arcade_jump`, `laser_drop`, `echo_ping`, `air_vent` |
 
 Start with C3 for the kicks, snares, toms, and `rimshot`, C4 for `conga`,
 C5 for `cowbell`, and C6 for `ride` and `clave`, then transpose to taste.
-The noise-only hits can use any note. The presets share a noise period so
-their noisy parts can layer within the three-channel limit. A single PT3 module
-supports up to 31 instruments, counting presets and custom instruments.
+The noise-only hits can use any note. Most noisy presets share a noise period
+so they can layer within the three-channel limit. `dark_snare` and `air_vent`
+change the noise period during the hit, so place them in gaps between other
+noisy parts. A single PT3 module supports up to 31 instruments, counting presets
+and custom instruments.
+
+`echo_ping` starts its repeat 20 ticks into a held note.
 
 ### Custom instruments
 
